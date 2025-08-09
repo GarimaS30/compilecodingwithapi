@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Code Compiler</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 800px;
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    textarea {
+      width: 100%;
+      height: 300px;
+      margin-bottom: 10px;
+      font-family: monospace;
+      font-size: 14px;
+      padding: 10px;
+    }
+
+    select, button {
+      padding: 10px;
+      font-size: 16px;
+      margin-right: 10px;
+    }
+
+    #output {
+      background-color: #000;
+      color: #0f0;
+      padding: 15px;
+      margin-top: 20px;
+      height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Online Code Compiler</h2>
+
+    <!-- User Story 1: Code editor + language selector + output console -->
+    <textarea id="code" placeholder="Write your code here..."></textarea>
+
+    <div>
+      <select id="language">
+        <option value="0">Python</option>
+        <option value="4">JavaScript</option>
+        <option value="7">C</option>
+        <option value="77">C++</option>
+        <option value="8">Java</option>
+      </select>
+      <button onclick="compileCode()">Compile</button>
+    </div>
+
+    <div id="output">Output will be shown here...</div>
+  </div>
+
+  <script>
+    function compileCode() {
+      const code = document.getElementById("code").value;
+      const langId = document.getElementById("language").value;
+      const outputDiv = document.getElementById("output");
+
+      outputDiv.textContent = "Compiling...";
+
+      // User Story 2: POST request to send code
+      const payload = {
+        code: code,
+        langId: langId
+      };
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "https://codequotient.com/api/executeCode", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          const response = JSON.parse(xhr.responseText);
+
+          if (response.error) {
+            outputDiv.textContent = "Error: " + response.error;
+          } else {
+            const codeId = response.codeId;
+            // User Story 4: Fetch result with polling
+            const intervalId = setInterval(() => {
+              fetchResult(codeId, intervalId);
+            }, 2000);
+          }
+        }
+      };
+
+      xhr.send(JSON.stringify(payload));
+    }
+
+    function fetchResult(codeId, intervalId) {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", `https://codequotient.com/api/codeResult/${codeId}`, true);
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          const response = JSON.parse(xhr.responseText);
+
+          // User Story 5: Check if data is available
+          if (response.data && response.data.output !== undefined) {
+            clearInterval(intervalId); // User Story 6: Clear interval
+            const outputDiv = document.getElementById("output");
+
+            if (response.data.errors && response.data.errors.trim() !== "") {
+              outputDiv.textContent = "Errors:\n" + response.data.errors;
+            } else {
+              outputDiv.textContent = "Output:\n" + response.data.output;
+            }
+          }
+        }
+      };
+
+      xhr.send();
+    }
+  </script>
+
+</body>
+</html>
